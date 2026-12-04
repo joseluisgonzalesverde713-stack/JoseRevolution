@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model producto{
+  id          Int      @id @default(autoincrement())
+  codigo      String   @unique // SKU o código de barras del producto
+  nombre      String
+  descripcion String?  // Opcional
+  precio      Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  categoria   String
+  marca       String?
+  imagen      String?  // URL de la imagen del producto
+  activo      Boolean  @default(true)
+  fecha       DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model productos {
+  id            Int      @id @default(autoincrement())
+  sku           String   @unique @map("codigo")      // Identificador único o código de barras
+  titulo        String   @map("nombre")              // Nombre visible del producto
+  detalle       String?  @map("descripcion")         // Información adicional opcional
+  valorUnitario Decimal  @map("precio") @db.Decimal(10, 2)
+  existencias   Int      @default(0) @map("stock")
+  rubro         String   @map("categoria")           // Clasificación o grupo
+  fabricante    String?  @map("marca")               // Marca o proveedor opcional
+  fotoUrl       String?  @map("imagen")              // Enlace de la imagen
+  habilitado    Boolean  @default(true) @map("activo")
+  fechaAlta     DateTime @default(now()) @map("fecha")
+  registradoEn  DateTime @default(now()) @map("createdAt")
+  editadoEn     DateTime @updatedAt @map("updatedAt")
+}
+model tienda_productos {
+  id            Int      @id @default(autoincrement())
+  ean           String   @unique @map("codigo")      // Código EAN o SKU de tienda
+  denominacion  String   @map("nombre")              // Nombre comercial en Tottus
+  resena        String?  @map("descripcion")         // Detalle opcional del artículo
+  precioGondola Decimal  @map("precio") @db.Decimal(10, 2)
+  unidadesDisp  Int      @default(0) @map("stock")
+  linea         String   @map("categoria")           // Línea o pasillo de venta
+  firma         String?  @map("marca")               // Marca del fabricante
+  miniaturaUrl  String?  @map("imagen")              // URL de imagen en catálogo
+  enVenta       Boolean  @default(true) @map("activo")
+  fechaIngreso  DateTime @default(now()) @map("fecha")
+  creacion      DateTime @default(now()) @map("createdAt")
+  modificacion  DateTime @updatedAt @map("updatedAt")
+}
+model Almacen_productos {
+  id              Int      @id @default(autoincrement())
+  codBarras       String   @unique @map("codigo")      // Código de barras o interno
+  articulo        String   @map("nombre")              // Nombre del ítem
+  observaciones   String?  @map("descripcion")         // Nota o especificación opcional
+  importe         Decimal  @map("precio") @db.Decimal(10, 2)
+  saldoAlmacen    Int      @default(0) @map("stock")
+  familia         String   @map("categoria")           // Familia de mercancía
+  labelMarca      String?  @map("marca")               // Marca comercial
+  recursoFoto     String?  @map("imagen")              // Ruta o URL de fotografía
+  vigente         Boolean  @default(true) @map("activo")
+  fechaRegistro   DateTime @default(now()) @map("fecha")
+  altaSistema     DateTime @default(now()) @map("createdAt")
+  cambioSistema   DateTime @updatedAt @map("updatedAt")
+}
+model catalogo_productos {
+  id          Int      @id @default(autoincrement())
+  clave       String   @unique @map("codigo")      // SKU o código único
+  etiqueta    String   @map("nombre")              // Título del producto
+  ficha       String?  @map("descripcion")         // Descripción opcional
+  tarifa      Decimal  @map("precio") @db.Decimal(10, 2)
+  cantidad    Int      @default(0) @map("stock")
+  seccion     String   @map("categoria")           // Sección de catálogo
+  sello       String?  @map("marca")               // Marca registrada
+  portada     String?  @map("imagen")              // Imagen principal
+  disponible  Boolean  @default(true) @map("activo")
+  fechaEmision DateTime @default(now()) @map("fecha")
+  fechaCreacion DateTime @default(now()) @map("createdAt")
+  fechaEdicion  DateTime @updatedAt @map("updatedAt")
+}
+model caja_productos {
+  id          Int      @id @default(autoincrement())
+  plu         String   @unique @map("codigo")      // Código PLU / SKU / barras
+  descripcionCorta String @map("nombre")             // Nombre en punto de venta
+  notas       String?  @map("descripcion")         // Detalle adicional opcional
+  monto       Decimal  @map("precio") @db.Decimal(10, 2)
+  stockLibre  Int      @default(0) @map("stock")
+  departamento String  @map("categoria")           // Departamento de tienda
+  casaMarca   String?  @map("marca")               // Marca del producto
+  urlFoto     String?  @map("imagen")              // URL de imagen
+  operativo   Boolean  @default(true) @map("activo")
+  diaRegistro DateTime @default(now()) @map("fecha")
+  creadoEl    DateTime @default(now()) @map("createdAt")
+  actualizadoEl DateTime @updatedAt @map("updatedAt")
+}
+model neutal_productos {
+  id              Int      @id @default(autoincrement())
+  referencia      String   @unique @map("codigo")      // Código único o SKU
+  nombreComercial String   @map("nombre")              // Nombre del producto
+  aclaracion      String?  @map("descripcion")         // Información opcional
+  precioBase      Decimal  @map("precio") @db.Decimal(10, 2)
+  inventario      Int      @default(0) @map("stock")
+  clasificacion   String   @map("categoria")           // Categoría asignada
+  origenMarca     String?  @map("marca")               // Marca opcional
+  enlaceImagen    String?  @map("imagen")              // Enlace de la imagen
+  estadoActivo    Boolean  @default(true) @map("activo")
+  fechaProceso    DateTime @default(now()) @map("fecha")
+  timestampAlta   DateTime @default(now()) @map("createdAt")
+  timestampCambio DateTime @updatedAt @map("updatedAt")
+}
