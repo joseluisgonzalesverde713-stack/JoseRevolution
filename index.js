@@ -21,6 +21,7 @@ const loginController = require("./controllers/login.controllers.js");
 const auth = require("./middlewares/auth.js");
 app.use(express.json());
 app.use("/api-Docs", swaggerUi.serve, swaggerUi.setup(openapi));
+app.get("/", (req, res) => res.redirect("/api-Docs"));
 
 app.get("/api/saludo", (req, res) => {
 
