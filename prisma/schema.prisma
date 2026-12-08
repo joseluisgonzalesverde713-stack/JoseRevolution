@@ -9,7 +9,17 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
+}
+
+model usuario {
+  id        Int      @id @default(autoincrement())
+  nombre    String?
+  email     String   @unique
+  password  String
+  rol       String   @default("USER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model producto{
@@ -17,7 +27,7 @@ model producto{
   codigo      String   @unique // SKU o código de barras del producto
   nombre      String
   descripcion String?  // Opcional
-  precio      Decimal  @db.Decimal(10, 2)
+  precio      Float 
   stock       Int      @default(0)
   categoria   String
   marca       String?
@@ -33,7 +43,7 @@ model productos {
   sku           String   @unique @map("codigo")      // Identificador único o código de barras
   titulo        String   @map("nombre")              // Nombre visible del producto
   detalle       String?  @map("descripcion")         // Información adicional opcional
-  valorUnitario Decimal  @map("precio") @db.Decimal(10, 2)
+  valorUnitario Float  @map("precio")
   existencias   Int      @default(0) @map("stock")
   rubro         String   @map("categoria")           // Clasificación o grupo
   fabricante    String?  @map("marca")               // Marca o proveedor opcional
@@ -48,7 +58,7 @@ model tienda_productos {
   ean           String   @unique @map("codigo")      // Código EAN o SKU de tienda
   denominacion  String   @map("nombre")              // Nombre comercial en Tottus
   resena        String?  @map("descripcion")         // Detalle opcional del artículo
-  precioGondola Decimal  @map("precio") @db.Decimal(10, 2)
+  precioGondola Float  @map("precio")
   unidadesDisp  Int      @default(0) @map("stock")
   linea         String   @map("categoria")           // Línea o pasillo de venta
   firma         String?  @map("marca")               // Marca del fabricante
@@ -63,7 +73,7 @@ model Almacen_productos {
   codBarras       String   @unique @map("codigo")      // Código de barras o interno
   articulo        String   @map("nombre")              // Nombre del ítem
   observaciones   String?  @map("descripcion")         // Nota o especificación opcional
-  importe         Decimal  @map("precio") @db.Decimal(10, 2)
+  importe         Float  @map("precio")
   saldoAlmacen    Int      @default(0) @map("stock")
   familia         String   @map("categoria")           // Familia de mercancía
   labelMarca      String?  @map("marca")               // Marca comercial
@@ -78,7 +88,7 @@ model catalogo_productos {
   clave       String   @unique @map("codigo")      // SKU o código único
   etiqueta    String   @map("nombre")              // Título del producto
   ficha       String?  @map("descripcion")         // Descripción opcional
-  tarifa      Decimal  @map("precio") @db.Decimal(10, 2)
+  tarifa      Float  @map("precio")
   cantidad    Int      @default(0) @map("stock")
   seccion     String   @map("categoria")           // Sección de catálogo
   sello       String?  @map("marca")               // Marca registrada
@@ -93,7 +103,7 @@ model caja_productos {
   plu         String   @unique @map("codigo")      // Código PLU / SKU / barras
   descripcionCorta String @map("nombre")             // Nombre en punto de venta
   notas       String?  @map("descripcion")         // Detalle adicional opcional
-  monto       Decimal  @map("precio") @db.Decimal(10, 2)
+  monto       Float  @map("precio")
   stockLibre  Int      @default(0) @map("stock")
   departamento String  @map("categoria")           // Departamento de tienda
   casaMarca   String?  @map("marca")               // Marca del producto
@@ -108,7 +118,7 @@ model neutal_productos {
   referencia      String   @unique @map("codigo")      // Código único o SKU
   nombreComercial String   @map("nombre")              // Nombre del producto
   aclaracion      String?  @map("descripcion")         // Información opcional
-  precioBase      Decimal  @map("precio") @db.Decimal(10, 2)
+  precioBase      Float  @map("precio")
   inventario      Int      @default(0) @map("stock")
   clasificacion   String   @map("categoria")           // Categoría asignada
   origenMarca     String?  @map("marca")               // Marca opcional

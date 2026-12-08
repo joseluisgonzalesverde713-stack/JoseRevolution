@@ -8,12 +8,17 @@ const {
   catalogoSchema,
   cajaSchema,
   neutalSchema,
+  registerSchema,
+  loginSchema,
 } = require("./src/schemas");
 const validar = require("./src/utils/validar");
 const openapi = require("./Docs/openapi.js");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const productoController = require("./controllers/Producto.controllers.js");
+const authController = require("./controllers/auth.controllers.js");
+const loginController = require("./controllers/login.controllers.js");
+const auth = require("./middlewares/auth.js");
 app.use(express.json());
 app.use("/api-Docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
@@ -38,8 +43,13 @@ if (!Number.isInteger(anio) || anio < 1900 || anio > anioActual) {
 
 res.json({ anioNacimiento: anio, edad: anioActual - anio });
 });
+// Autenticación
+app.post("/api/auth/register", validar(registerSchema), authController.registrar);
+app.post("/api/auth/login", validar(loginSchema), loginController.login);
+app.get("/api/auth/perfil", auth, authController.perfil);
+
 //Nivel 3
-app.post("/api/productos", validar(productoSchema), productoController.crear);
+app.post("/api/productos", auth, validar(productoSchema), productoController.crear);
 app.post("/api/tienda-productos", validar(tiendaSchema), productoController.crearTienda);
 app.post("/api/almacen-productos", validar(almacenSchema), productoController.crearAlmacen);
 app.post("/api/catalogo-productos", validar(catalogoSchema), productoController.crearCatalogo);

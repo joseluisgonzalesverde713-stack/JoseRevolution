@@ -2,3 +2,4 @@ node_modules/
 *.log
 .env
 /generated/prisma
+prisma/dev.db

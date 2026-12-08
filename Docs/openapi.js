@@ -140,17 +140,15 @@ module.exports = {
         description: "Backend Developer Web"
     },
     tags: [
-        { name: "General", description: "Endpoints generales" },
-        { name: "Ejercicios", description: "Ejercicios" },
         { name: "GET", description: "Listar y obtener registros" },
-        { name: "POST", description: "Crear productos" },
-        { name: "PUT", description: "Actualizar productos" },
-        { name: "DELETE", description: "Eliminar productos" }
+        { name: "POST", description: "Crear registros" },
+        { name: "PUT", description: "Actualizar registros" },
+        { name: "DELETE", description: "Eliminar registros" }
     ],
     paths: {
         "/api/saludo": {
             get: {
-                tags: ["General"],
+                tags: ["GET"],
                 summary: "Devuelveme un saludo",
                 responses: {
                     200: {
@@ -168,7 +166,7 @@ module.exports = {
         },
         "/api/yo": {
             get: {
-                tags: ["Ejercicios"],
+                tags: ["GET"],
                 summary: "Devueleveme información sobre mí",
                 responses: {
                     200: {
@@ -187,7 +185,7 @@ module.exports = {
         },
         "/api/edad/{anio}": {
             get: {
-                tags: ["Ejercicios"],
+                tags: ["GET"],
                 summary: "Devuelveme mi edad",
                 parameters: [
                     {
@@ -225,6 +223,55 @@ module.exports = {
                 }
             }
         },
+        "/api/auth/register": {
+            post: {
+                tags: ["POST"],
+                summary: "Registra un nuevo usuario",
+                requestBody: {
+                    required: true,
+                    content: {
+                        "application/json": {
+                            schema: { $ref: "#/components/schemas/RegistroInput" }
+                        }
+                    }
+                },
+                responses: {
+                    201: { description: "Usuario creado" },
+                    400: { description: "Datos inválidos" },
+                    409: { description: "El email ya está registrado" }
+                }
+            }
+        },
+        "/api/auth/login": {
+            post: {
+                tags: ["POST"],
+                summary: "Inicia sesión y devuelve un token",
+                requestBody: {
+                    required: true,
+                    content: {
+                        "application/json": {
+                            schema: { $ref: "#/components/schemas/LoginInput" }
+                        }
+                    }
+                },
+                responses: {
+                    200: { description: "Token generado" },
+                    401: { description: "Credenciales inválidas" }
+                }
+            }
+        },
+        "/api/auth/perfil": {
+            get: {
+                tags: ["GET"],
+                summary: "Obtiene el perfil del usuario autenticado",
+                security: [{ bearerAuth: [] }],
+                responses: {
+                    200: { description: "Perfil del usuario" },
+                    401: { description: "Token inválido o ausente" },
+                    404: { description: "Usuario no encontrado" }
+                }
+            }
+        },
         ...crudPaths("/api/productos", "productos"),
         ...crudPaths("/api/tienda-productos", "tienda_productos"),
         ...crudPaths("/api/almacen-productos", "Almacen_productos"),
@@ -233,9 +280,34 @@ module.exports = {
         ...crudPaths("/api/neutal-productos", "neutal_productos")
     },
     components: {
+        securitySchemes: {
+            bearerAuth: {
+                type: "http",
+                scheme: "bearer",
+                bearerFormat: "JWT"
+            }
+        },
         schemas: {
             ProductoInput: productoInput,
-            ProductoUpdate: productoUpdate
+            ProductoUpdate: productoUpdate,
+            RegistroInput: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                    nombre: { type: "string", example: "Jose Gonzales" },
+                    email: { type: "string", format: "email", example: "jose@correo.com" },
+                    password: { type: "string", minLength: 6, example: "secreto123" },
+                    rol: { type: "string", enum: ["USER", "ADMIN"], example: "USER" }
+                }
+            },
+            LoginInput: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                    email: { type: "string", format: "email", example: "jose@correo.com" },
+                    password: { type: "string", example: "secreto123" }
+                }
+            }
         },
         responses: {
             ProductoLista: {
