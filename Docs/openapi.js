@@ -13,7 +13,7 @@ const productoPropiedades = {
 
 const productoInput = {
     type: "object",
-    required: ["codigo", "nombre", "precio", "categoria", "fecha"],
+    required: ["codigo", "nombre", "precio", "categoria"],
     properties: productoPropiedades
 };
 
@@ -27,7 +27,7 @@ const productoEjemplo = {
     sku: "PROD-001",
     titulo: "Laptop",
     detalle: "Laptop 15 pulgadas",
-    valorUnitario: "2500.5",
+    valorUnitario: 2500.5,
     existencias: 10,
     rubro: "Tecnología",
     fabricante: "Lenovo",
@@ -71,6 +71,7 @@ const crearOperacion = (summary) => ({
     post: {
         tags: ["POST"],
         summary,
+        security: [{ bearerAuth: [] }],
         requestBody: {
             required: true,
             content: {
@@ -81,7 +82,8 @@ const crearOperacion = (summary) => ({
         },
         responses: {
             201: { $ref: "#/components/responses/ProductoCreado" },
-            400: { description: "Datos inválidos" }
+            400: { description: "Datos inválidos" },
+            401: { description: "Token inválido o ausente" }
         }
     }
 });
@@ -90,6 +92,7 @@ const actualizarOperacion = (summary) => ({
     put: {
         tags: ["PUT"],
         summary,
+        security: [{ bearerAuth: [] }],
         parameters: [idParam],
         requestBody: {
             required: true,
@@ -102,6 +105,7 @@ const actualizarOperacion = (summary) => ({
         responses: {
             200: { $ref: "#/components/responses/ProductoActualizado" },
             400: { description: "Datos inválidos" },
+            401: { description: "Token inválido o ausente" },
             404: { description: "Producto no encontrado" }
         }
     }
@@ -111,10 +115,12 @@ const eliminarOperacion = (summary) => ({
     delete: {
         tags: ["DELETE"],
         summary,
+        security: [{ bearerAuth: [] }],
         parameters: [idParam],
         responses: {
             200: { $ref: "#/components/responses/ProductoEliminado" },
             400: { description: "ID inválido" },
+            401: { description: "Token inválido o ausente" },
             404: { description: "Producto no encontrado" }
         }
     }
@@ -174,8 +180,8 @@ module.exports = {
                         content: {
                             "application/json": {
                                 example: {
-                                    Nombre: "Jose Gonzales",
-                                    Carrera: "Ingenieria en software"
+                                    nombre: "Jose Gonzales",
+                                    carrera: "Ingeniería de Software"
                                 }
                             }
                         }
@@ -272,6 +278,103 @@ module.exports = {
                 }
             }
         },
+        "/api/categorias": {
+            get: {
+                tags: ["GET"],
+                summary: "Lista las categorías con sus productos (include)"
+            ,
+                responses: {
+                    200: {
+                        description: "Lista de categorías con productos relacionados",
+                        content: {
+                            "application/json": {
+                                example: [{
+                                    id: 1,
+                                    nombre: "Tecnología",
+                                    descripcion: "Productos tecnológicos",
+                                    productos: [productoEjemplo]
+                                }]
+                            }
+                        }
+                    }
+                }
+            },
+            post: {
+                tags: ["POST"],
+                summary: "Crea una categoría",
+                security: [{ bearerAuth: [] }],
+                requestBody: {
+                    required: true,
+                    content: {
+                        "application/json": {
+                            schema: { $ref: "#/components/schemas/CategoriaInput" }
+                        }
+                    }
+                },
+                responses: {
+                    201: { description: "Categoría creada" },
+                    400: { description: "Datos inválidos" },
+                    401: { description: "Token inválido o ausente" },
+                    409: { description: "La categoría ya existe" }
+                }
+            }
+        },
+        "/api/categorias/{id}": {
+            get: {
+                tags: ["GET"],
+                summary: "Obtiene una categoría con sus productos (include)",
+                parameters: [idParam],
+                responses: {
+                    200: { description: "Categoría con productos" },
+                    400: { description: "ID inválido" },
+                    404: { description: "Categoría no encontrada" }
+                }
+            },
+            put: {
+                tags: ["PUT"],
+                summary: "Actualiza una categoría",
+                security: [{ bearerAuth: [] }],
+                parameters: [idParam],
+                requestBody: {
+                    required: true,
+                    content: {
+                        "application/json": {
+                            schema: { $ref: "#/components/schemas/CategoriaInput" }
+                        }
+                    }
+                },
+                responses: {
+                    200: { description: "Categoría actualizada" },
+                    400: { description: "Datos inválidos" },
+                    401: { description: "Token inválido o ausente" },
+                    404: { description: "Categoría no encontrada" },
+                    409: { description: "La categoría ya existe" }
+                }
+            },
+            delete: {
+                tags: ["DELETE"],
+                summary: "Elimina una categoría",
+                security: [{ bearerAuth: [] }],
+                parameters: [idParam],
+                responses: {
+                    200: { description: "Categoría eliminada" },
+                    400: { description: "ID inválido" },
+                    401: { description: "Token inválido o ausente" },
+                    404: { description: "Categoría no encontrada" }
+                }
+            }
+        },
+        "/api/categorias/{id}/productos": {
+            get: {
+                tags: ["GET"],
+                summary: "Lista los productos de una categoría (valida que exista)",
+                parameters: [idParam],
+                responses: {
+                    200: { description: "Productos de la categoría" },
+                    400: { description: "La categoría indicada no existe o el ID es inválido" }
+                }
+            }
+        },
         ...crudPaths("/api/productos", "productos"),
         ...crudPaths("/api/tienda-productos", "tienda_productos"),
         ...crudPaths("/api/almacen-productos", "Almacen_productos"),
@@ -290,14 +393,21 @@ module.exports = {
         schemas: {
             ProductoInput: productoInput,
             ProductoUpdate: productoUpdate,
+            CategoriaInput: {
+                type: "object",
+                required: ["nombre"],
+                properties: {
+                    nombre: { type: "string", example: "Tecnología" },
+                    descripcion: { type: "string", example: "Productos tecnológicos" }
+                }
+            },
             RegistroInput: {
                 type: "object",
                 required: ["email", "password"],
                 properties: {
                     nombre: { type: "string", example: "Jose Gonzales" },
                     email: { type: "string", format: "email", example: "jose@correo.com" },
-                    password: { type: "string", minLength: 6, example: "secreto123" },
-                    rol: { type: "string", enum: ["USER", "ADMIN"], example: "USER" }
+                    password: { type: "string", minLength: 6, example: "secreto123" }
                 }
             },
             LoginInput: {
@@ -341,7 +451,7 @@ module.exports = {
                         example: {
                             ...productoEjemplo,
                             titulo: "Laptop Gamer",
-                            valorUnitario: "2800.5",
+                            valorUnitario: 2800.5,
                             existencias: 8
                         }
                     }

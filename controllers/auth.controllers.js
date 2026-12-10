@@ -3,11 +3,12 @@ const prisma = require("../prisma/lib/prisma.js");
 
 exports.registrar = async (req, res, next) => {
   try {
-    const hash = await bcrypt.hash(req.body.password, 10);
+    const { nombre, email, password } = req.body;
+    const hash = await bcrypt.hash(password, 10);
     const usuario = await prisma.usuario.create({
-      data: { ...req.body, password: hash },
+      data: { nombre, email, password: hash },
     });
-    const { password, ...datos } = usuario;
+    const { password: _password, ...datos } = usuario;
     res.status(201).json(datos);
   } catch (err) {
     if (err.code === "P2002") {
@@ -25,7 +26,7 @@ exports.perfil = async (req, res, next) => {
     if (!usuario) {
       return res.status(404).json({ error: "Usuario no encontrado" });
     }
-    const { password, ...datos } = usuario;
+    const { password: _password, ...datos } = usuario;
     res.json(datos);
   } catch (err) {
     next(err);

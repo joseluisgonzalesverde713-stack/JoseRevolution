@@ -1,19 +1,49 @@
-equire("dotenv/config");
-const prisma = require("/src/lib/prisma");
+require("dotenv/config");
+const bcrypt = require("bcryptjs");
+const prisma = require("./prisma/lib/prisma");
 
 async function main() {
-    await prisma.habitacion.createMany({
-        data: [
-            { nombre: "habitacion 101", fecha: new Date("2026-11-01T09:00:00") },
-            { nombre: "habitacion 102", fecha: new Date("2026-11-03T10:00:00") },
-            { nombre: "habitacion 103", fecha: new Date("2026-11-03T09:00:00") },
-            { nombre: "habitacion 104", fecha: new Date("2026-11-04T09:00:00") },
-            { nombre: "habitacion 105", fecha: new Date("2026-11-05T09:00:00") },
-        ]
+  const password = await bcrypt.hash("admin123", 10);
+
+  await prisma.usuario.upsert({
+    where: { email: "admin@demo.com" },
+    update: {},
+    create: {
+      nombre: "Administrador",
+      email: "admin@demo.com",
+      password,
+      rol: "ADMIN",
+    },
+  });
+
+  const categoria = await prisma.categoria.upsert({
+    where: { nombre: "Tecnología" },
+    update: {},
+    create: { nombre: "Tecnología", descripcion: "Productos tecnológicos" },
+  });
+
+  const productos = [
+    { sku: "PROD-001", titulo: "Laptop", valorUnitario: 2500.5, existencias: 10, rubro: "Tecnología", fabricante: "Lenovo" },
+    { sku: "PROD-002", titulo: "Mouse", valorUnitario: 49.9, existencias: 50, rubro: "Tecnología", fabricante: "Logitech" },
+    { sku: "PROD-003", titulo: "Teclado", valorUnitario: 129.0, existencias: 30, rubro: "Tecnología", fabricante: "Redragon" },
+  ];
+
+  for (const producto of productos) {
+    await prisma.productos.upsert({
+      where: { sku: producto.sku },
+      update: { categoriaId: categoria.id },
+      create: { ...producto, categoriaId: categoria.id },
     });
-    console.log("Habitaciones insertadas correctamente");
+  }
+
+  console.log("Seed completado: usuario admin@demo.com, categoría y productos de ejemplo.");
 }
 
 main()
-.catch((e) => {console.error(e); process.exit(1);})
-.finally(async () => {await prisma.$disconnect();});
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

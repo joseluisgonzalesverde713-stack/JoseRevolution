@@ -50,8 +50,20 @@ const actualizar = (modelo, campos) => async (req, res, next) => {
 
 const listar = (modelo) => async (req, res, next) => {
   try {
-    const productos = await modelo.findMany();
-    res.json(productos);
+    const page = Number(req.query.page);
+    const limit = Number(req.query.limit);
+    const paginar = Number.isInteger(page) && page > 0 && Number.isInteger(limit) && limit > 0;
+
+    if (!paginar) {
+      const productos = await modelo.findMany();
+      return res.json(productos);
+    }
+
+    const [data, total] = await Promise.all([
+      modelo.findMany({ skip: (page - 1) * limit, take: limit }),
+      modelo.count(),
+    ]);
+    res.json({ data, total, page, limit, totalPaginas: Math.ceil(total / limit) });
   } catch (err) { next(err); }
 };
 
@@ -98,6 +110,7 @@ const camposProductos = {
   precio: "valorUnitario",
   stock: "existencias",
   categoria: "rubro",
+  categoriaId: "categoriaId",
   marca: "fabricante",
   imagen: "fotoUrl",
   activo: "habilitado",

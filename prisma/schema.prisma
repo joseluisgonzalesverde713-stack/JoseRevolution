@@ -22,22 +22,6 @@ model usuario {
   updatedAt DateTime @updatedAt
 }
 
-model producto{
-  id          Int      @id @default(autoincrement())
-  codigo      String   @unique // SKU o código de barras del producto
-  nombre      String
-  descripcion String?  // Opcional
-  precio      Float 
-  stock       Int      @default(0)
-  categoria   String
-  marca       String?
-  imagen      String?  // URL de la imagen del producto
-  activo      Boolean  @default(true)
-  fecha       DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
 model productos {
   id            Int      @id @default(autoincrement())
   sku           String   @unique @map("codigo")      // Identificador único o código de barras
