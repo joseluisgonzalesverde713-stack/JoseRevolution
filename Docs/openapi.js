@@ -44,6 +44,46 @@ const idParam = {
     schema: { type: "integer" }
 };
 
+const pageParam = {
+    name: "page",
+    in: "query",
+    required: false,
+    description: "Número de página (>= 1). Por defecto 1.",
+    schema: { type: "integer", minimum: 1, default: 1, example: 1 }
+};
+
+const limitParam = {
+    name: "limit",
+    in: "query",
+    required: false,
+    description: "Registros por página (1 a 100). Por defecto 10.",
+    schema: { type: "integer", minimum: 1, maximum: 100, default: 10, example: 10 }
+};
+
+const categoriaIdQueryParam = {
+    name: "categoriaId",
+    in: "query",
+    required: false,
+    description: "Filtra por la categoría relacionada.",
+    schema: { type: "integer", example: 2 }
+};
+
+const qQueryParam = {
+    name: "q",
+    in: "query",
+    required: false,
+    description: "Filtro por texto: busca en el nombre (título) o el SKU del producto.",
+    schema: { type: "string", example: "laptop" }
+};
+
+const activoQueryParam = {
+    name: "activo",
+    in: "query",
+    required: false,
+    description: "Filtra por estado activo/inactivo.",
+    schema: { type: "boolean", example: true }
+};
+
 const listarOperacion = (summary) => ({
     get: {
         tags: ["GET"],
@@ -126,6 +166,56 @@ const eliminarOperacion = (summary) => ({
     }
 });
 
+const actualizarProductoOperacion = (summary) => {
+    const put = actualizarOperacion(summary).put;
+    return {
+        put: {
+            ...put,
+            responses: {
+                ...put.responses,
+                403: { description: "El usuario no tiene rol ADMIN" }
+            }
+        }
+    };
+};
+
+const patchProductoOperacion = (summary) => ({
+    patch: {
+        tags: ["PATCH"],
+        summary,
+        security: [{ bearerAuth: [] }],
+        parameters: [idParam],
+        requestBody: {
+            required: true,
+            content: {
+                "application/json": {
+                    schema: { $ref: "#/components/schemas/ProductoUpdate" }
+                }
+            }
+        },
+        responses: {
+            200: { $ref: "#/components/responses/ProductoActualizado" },
+            400: { description: "Datos inválidos" },
+            401: { description: "Token inválido o ausente" },
+            403: { description: "El usuario no tiene rol ADMIN" },
+            404: { description: "Producto no encontrado" }
+        }
+    }
+});
+
+const eliminarProductoOperacion = (summary) => {
+    const del = eliminarOperacion(summary).delete;
+    return {
+        delete: {
+            ...del,
+            responses: {
+                ...del.responses,
+                403: { description: "El usuario no tiene rol ADMIN" }
+            }
+        }
+    };
+};
+
 const crudPaths = (ruta, tabla) => ({
     [ruta]: {
         ...listarOperacion(`Lista los registros de ${tabla}`),
@@ -149,6 +239,7 @@ module.exports = {
         { name: "GET", description: "Listar y obtener registros" },
         { name: "POST", description: "Crear registros" },
         { name: "PUT", description: "Actualizar registros" },
+        { name: "PATCH", description: "Actualizar parcialmente registros" },
         { name: "DELETE", description: "Eliminar registros" }
     ],
     paths: {
@@ -375,7 +466,41 @@ module.exports = {
                 }
             }
         },
-        ...crudPaths("/api/productos", "productos"),
+        "/api/productos": {
+            get: {
+                tags: ["GET"],
+                summary: "Lista productos con paginación, filtros e include de categoría",
+                parameters: [pageParam, limitParam, categoriaIdQueryParam, qQueryParam, activoQueryParam],
+                responses: {
+                    200: {
+                        description: "Resultado paginado con metadatos",
+                        content: {
+                            "application/json": {
+                                example: {
+                                    data: [{ ...productoEjemplo, categoriaId: 2, categoriaRel: { id: 2, nombre: "Tecnología" } }],
+                                    meta: {
+                                        page: 1,
+                                        limit: 10,
+                                        total: 1,
+                                        totalPaginas: 1,
+                                        maxLimit: 100,
+                                        filtros: { categoriaId: 2, q: null, activo: null }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    400: { description: "Filtros inválidos" }
+                }
+            },
+            ...crearOperacion("Crea un nuevo producto")
+        },
+        "/api/productos/{id}": {
+            ...obtenerOperacion("Obtiene un producto por ID"),
+            ...actualizarProductoOperacion("Actualiza un producto (solo ADMIN)"),
+            ...patchProductoOperacion("Actualiza parcialmente un producto (solo ADMIN)"),
+            ...eliminarProductoOperacion("Elimina un producto (solo ADMIN)")
+        },
         ...crudPaths("/api/tienda-productos", "tienda_productos"),
         ...crudPaths("/api/almacen-productos", "Almacen_productos"),
         ...crudPaths("/api/catalogo-productos", "catalogo_productos"),

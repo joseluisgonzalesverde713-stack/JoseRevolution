@@ -22,6 +22,15 @@ model usuario {
   updatedAt DateTime @updatedAt
 }
 
+model categoria {
+  id          Int         @id @default(autoincrement())
+  nombre      String      @unique
+  descripcion String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  productos   productos[]
+}
+
 model productos {
   id            Int      @id @default(autoincrement())
   sku           String   @unique @map("codigo")      // Identificador único o código de barras
@@ -36,6 +45,10 @@ model productos {
   fechaAlta     DateTime @default(now()) @map("fecha")
   registradoEn  DateTime @default(now()) @map("createdAt")
   editadoEn     DateTime @updatedAt @map("updatedAt")
+  categoriaId   Int?
+  categoriaRel  categoria? @relation(fields: [categoriaId], references: [id])
+
+  @@index([categoriaId])
 }
 model tienda_productos {
   id            Int      @id @default(autoincrement())

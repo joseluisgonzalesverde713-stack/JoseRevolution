@@ -48,6 +48,14 @@ const actualizar = (modelo, campos) => async (req, res, next) => {
   }
 };
 
+const MAX_LIMIT = 100;
+const DEFAULT_LIMIT = 10;
+
+const parsePositiveInt = (valor) => {
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
 const listar = (modelo) => async (req, res, next) => {
   try {
     const page = Number(req.query.page);
@@ -66,6 +74,70 @@ const listar = (modelo) => async (req, res, next) => {
     res.json({ data, total, page, limit, totalPaginas: Math.ceil(total / limit) });
   } catch (err) { next(err); }
 };
+
+// GET /api/productos
+// Paginación (page/limit con máximo), filtros por relación (categoriaId),
+// por texto (q en nombre o SKU) y por estado (activo). Incluye la categoría.
+const listarProductos = async (req, res, next) => {
+  try {
+    const page = parsePositiveInt(req.query.page) ?? 1;
+    const limitPedido = parsePositiveInt(req.query.limit) ?? DEFAULT_LIMIT;
+    const limit = Math.min(limitPedido, MAX_LIMIT);
+
+    const where = {};
+
+    if (req.query.categoriaId !== undefined) {
+      const categoriaId = parsePositiveInt(req.query.categoriaId);
+      if (!categoriaId) {
+        return res.status(400).json({ error: "categoriaId inválido" });
+      }
+      where.categoriaId = categoriaId;
+    }
+
+    if (typeof req.query.q === "string" && req.query.q.trim()) {
+      const texto = req.query.q.trim();
+      where.OR = [
+        { titulo: { contains: texto } },
+        { sku: { contains: texto } },
+      ];
+    }
+
+    if (req.query.activo !== undefined) {
+      if (req.query.activo !== "true" && req.query.activo !== "false") {
+        return res.status(400).json({ error: "activo debe ser true o false" });
+      }
+      where.habilitado = req.query.activo === "true";
+    }
+
+    const [data, total] = await Promise.all([
+      prisma.productos.findMany({
+        where,
+        include: { categoriaRel: true },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { id: "asc" },
+      }),
+      prisma.productos.count({ where }),
+    ]);
+
+    res.json({
+      data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPaginas: Math.ceil(total / limit),
+        maxLimit: MAX_LIMIT,
+        filtros: {
+          categoriaId: where.categoriaId ?? null,
+          q: typeof req.query.q === "string" && req.query.q.trim() ? req.query.q.trim() : null,
+          activo: req.query.activo ?? null,
+        },
+      },
+    });
+  } catch (err) { next(err); }
+};
+
 
 const obtener = (modelo) => async (req, res, next) => {
   try {
@@ -183,7 +255,7 @@ const camposNeutal = {
 };
 
 exports.crear = crear(prisma.productos, camposProductos);
-exports.listar = listar(prisma.productos);
+exports.listar = listarProductos;
 exports.obtener = obtener(prisma.productos);
 exports.actualizar = actualizar(prisma.productos, camposProductos);
 exports.eliminar = eliminar(prisma.productos);

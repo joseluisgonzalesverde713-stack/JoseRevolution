@@ -24,6 +24,7 @@ const categoriaController = require("./controllers/categoria.controllers.js");
 const authController = require("./controllers/auth.controllers.js");
 const loginController = require("./controllers/login.controllers.js");
 const auth = require("./middlewares/auth.js");
+const permitir = require("./middlewares/permitir.js");
 
 const app = express();
 
@@ -69,8 +70,9 @@ app.get("/api/auth/perfil", auth, authController.perfil);
 
 // Productos y variantes (escrituras protegidas con JWT)
 app.post("/api/productos", auth, validar(productoSchema), productoController.crear);
-app.put("/api/productos/:id", auth, validar(actualizarProductoSchema), productoController.actualizar);
-app.delete("/api/productos/:id", auth, productoController.eliminar);
+app.put("/api/productos/:id", auth, permitir("ADMIN"), validar(actualizarProductoSchema), productoController.actualizar);
+app.patch("/api/productos/:id", auth, permitir("ADMIN"), validar(actualizarProductoSchema), productoController.actualizar);
+app.delete("/api/productos/:id", auth, permitir("ADMIN"), productoController.eliminar);
 app.get("/api/productos", productoController.listar);
 app.get("/api/productos/:id", productoController.obtener);
 

@@ -4,15 +4,27 @@ const prisma = require("./prisma/lib/prisma");
 
 async function main() {
   const password = await bcrypt.hash("admin123", 10);
+  const passwordUsuario = await bcrypt.hash("user123", 10);
 
   await prisma.usuario.upsert({
     where: { email: "admin@demo.com" },
-    update: {},
+    update: { rol: "ADMIN" },
     create: {
       nombre: "Administrador",
       email: "admin@demo.com",
       password,
       rol: "ADMIN",
+    },
+  });
+
+  await prisma.usuario.upsert({
+    where: { email: "usuario@demo.com" },
+    update: { rol: "USER" },
+    create: {
+      nombre: "Usuario Normal",
+      email: "usuario@demo.com",
+      password: passwordUsuario,
+      rol: "USER",
     },
   });
 
@@ -36,7 +48,7 @@ async function main() {
     });
   }
 
-  console.log("Seed completado: usuario admin@demo.com, categoría y productos de ejemplo.");
+  console.log("Seed completado: usuarios admin@demo.com (admin123) y usuario@demo.com (user123), categoría y productos de ejemplo.");
 }
 
 main()
